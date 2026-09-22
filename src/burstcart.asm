@@ -623,11 +623,17 @@ tcbm_load:
 	jsr print_msg
 
 	jsr t2sd_detect
-	bcc +				; not tcbm2sd, must be 1551 - pass to hypaload
-	jmp drive1551_load
+	bcc tcbm2sd_load
+	jsr pi1551_detect	; Pi1551 browser may advertise TCBM2SD compatibility
+	bcc +
+	jmp drive1551_load	; ordinary 1551
++
+	cmp #1
+	beq tcbm2sd_load
+	jmp load_rom		; older Pi1551 without the fast protocol
 
-	; TCBM2SD fastloader here
-+	lda #<tcbm2sd_fastload_txt
+tcbm2sd_load:
+	lda #<tcbm2sd_fastload_txt
 	ldy #>tcbm2sd_fastload_txt
 	jsr print_msg
 
@@ -650,11 +656,6 @@ t2sd_fastload_9:
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 drive1551_load:
-	jsr pi1551_detect	; not tcbm2sd, we can check reset string for PI1551
-	bcs +				; not pi1551, must be a 1551 - pass to hypaload
-	jmp load_rom		; we don't have a fastloader for PI1551 yet, so fall back on ROM
-
-+
 	jsr ram1551_detect	; stock 1551 or 1551 with RAMBOard?
 	pha
 	bne hyparam_load	; we have a RAMBoard installed

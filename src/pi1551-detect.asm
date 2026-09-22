@@ -1,20 +1,24 @@
 
-;; detect PI1551 in browser mode by checking for 'PI1551' string existing in reset string
-
-;; eventually this should be removed, we should be able to use tcbm2sd or 1551-RAMBOard protocol in browser mode
-;; (tcbm2sd support can be transparent without altering the ROM, just include "PI1551 TCBM2SD COMPAT" in the reset string) 
+;; Detect PI1551 in browser mode from its UI status. Newer firmware advertises
+;; TCBM2SD COMPAT there and can use the TCBM2SD fastloader.
 
 ;; this must run *after* tcbm2sd detect to avoid exiting sd card image
 
 ; status_buffer ($0200) defined in t2s-detect.asm
 
-; return C=0 - device is PI1551, C=1 - device is not PI1551 (1551 with or without RAMBOard)
+; return C=0, A=1 - PI1551 with TCBM2SD protocol
+;        C=0, A=0 - older PI1551 (ROM LOAD only)
+;        C=1      - not PI1551 (1551 with or without RAMBOard)
 
 pi1551_detect:
         !zone PI1551_Detect {
 
         lda #0
         sta RAM_STATUS
+	ldx #39
+-	sta status_buffer,x
+	dex
+	bpl -
 
         jsr ROM_CLRCHN
         lda RAM_FA
@@ -73,9 +77,33 @@ pi1551_detect:
         bne -
 
 .detect_pi1551_detected:
-        ;; PI1551 detected
+	; The compatibility marker fits within the first 30 status bytes:
+	; "73,PI1551 V01.25 (TCBM2SD COMPAT),...".
+	lda #0
+	sta $d2
+.detect_compat_start:
+	ldy $d2
+	ldx #0
+-	lda .detect_compat_signature,x
+	beq .detect_compat_found
+	cmp status_buffer,y
+	bne .detect_compat_next
+	iny
+	inx
+	bne -
+.detect_compat_next:
+	inc $d2
+	lda $d2
+	cmp #30-7
+	bne .detect_compat_start
+	lda #0
         clc
         rts
+
+.detect_compat_found:
+	lda #1
+	clc
+	rts
 
 .detect_pi1551_signext:            ; next character
         inc $d2
@@ -88,4 +116,6 @@ pi1551_detect:
 
 .detect_pi1551_signature:
         !text "PI1551", 0
+.detect_compat_signature:
+	!text "TCBM2SD", 0
 }

@@ -122,6 +122,8 @@ Baseline **1×** = stock KERNAL **ROM LOAD** (~470 B/s) — the slowest path in 
 #### TCBM2SD
 
 The **[TCBM2SD fastloader](https://github.com/ytmytm/plus4-tcbm2sd)** works on devices #8 and #9 for ultimate speed on the TCBM bus.
+Pi1551 browser mode also uses this path when its `UI` status contains
+`PI1551` and `TCBM2SD COMPAT`. Older Pi1551 firmware continues to use ROM LOAD.
 
 ### 1.2 Utilities
 
