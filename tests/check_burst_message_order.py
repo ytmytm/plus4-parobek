@@ -31,8 +31,8 @@ def assert_order(name: str, body: str) -> None:
         f"{name}: burst detection must wait with a bounded timeout"
     )
     setup = body[max(0, wait - 200):wait]
-    assert "ldx #0" in setup, (
-        f"{name}: burst detection must retain the 65536-poll timeout"
+    assert "ldx #8" in setup, (
+        f"{name}: burst detection must retain the 2048-poll timeout"
     )
 
 
