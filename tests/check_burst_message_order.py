@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Burst loader: validate detection, ACK, and type-banner ordering."""
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ def assert_order(name: str, body: str) -> None:
         f"{name}: burst detection must wait with a bounded timeout"
     )
     setup = body[max(0, wait - 200):wait]
-    assert "ldx #8" in setup, (
+    assert re.search(r"(?im)^\s*ldx\s+#(?:\$0?8|0*8)\s*(?:;.*)?$", setup), (
         f"{name}: burst detection must retain the 2048-poll timeout"
     )
 
